@@ -1,0 +1,67 @@
+name: Build UralQuest 500 APK & Web Link
+ 
+on:
+  push:
+    branches: [ main, master ]
+  workflow_dispatch:
+ 
+permissions:
+  contents: write
+  pages: write
+  id-token: write
+ 
+jobs:
+  build-apk:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+ 
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
+        with:
+          java-version: '17'
+          distribution: 'temurin'
+ 
+      - name: Setup Gradle
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.7'
+ 
+      - name: Build Android APK
+        run: gradle assembleRelease --no-daemon
+ 
+      - name: Rename APK
+        run: cp app/build/outputs/apk/release/app-release.apk UralQuest_500.apk
+ 
+      - name: Upload APK Artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: UralQuest_500_APK
+          path: UralQuest_500.apk
+ 
+      - name: Publish Direct Download Release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: v1.0-latest
+          name: "Урал — Пышма — Темиртау (Android APK)"
+          body: "Нажмите на файл UralQuest_500.apk ниже, чтобы скачать и установить игру на телефон!"
+          files: UralQuest_500.apk
+ 
+  deploy-web-install-link:
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+      - name: Setup Pages
+        uses: actions/configure-pages@v5
+      - name: Upload docs folder
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: 'docs'
+      - name: Deploy to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v4
